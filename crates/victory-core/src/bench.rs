@@ -1,7 +1,7 @@
 //! The benchmark run the menu starts: `run.sh` restarts the game with
-//! `VICTORY_BENCH=rt` or `nort` over the user's settings, and the game
-//! closes itself after `VICTORY_BENCH_MINUTES`. Here: what was asked, and
-//! the frame rate figures.
+//! `VICTORY_BENCH=rt` or `nort` (PortWatch's settings over the user's) or
+//! `custom` (the user's own), and the game closes itself after
+//! `VICTORY_BENCH_MINUTES`. Here: what was asked, and the frame rate figures.
 
 /// Minutes at the start left out of the figures (loading and menus), in
 /// runs of at least twice this.
@@ -9,7 +9,7 @@ pub const SKIPPED_SECONDS: f64 = 60.0;
 
 /// Whether this process is a benchmark run.
 pub fn running() -> bool {
-    std::env::var("VICTORY_BENCH").is_ok_and(|v| v == "rt" || v == "nort")
+    std::env::var("VICTORY_BENCH").is_ok_and(|v| matches!(v.as_str(), "rt" | "nort" | "custom"))
 }
 
 /// How long the run lasts: `VICTORY_BENCH_MINUTES`, 5 without it.
