@@ -199,7 +199,7 @@ movies and show the full panel. `VICTORY_BENCH_MINUTES` sets the length: 1 to
 The `F1` menu's benchmark rows start the same run.
 
 Enter (and the first controller's A) is pressed once a second from 5 to 65
-seconds. The game closes after the requested time. For runs of 2 minutes or
+seconds, and no longer once the world is drawn. The game closes after the requested time. For runs of 2 minutes or
 more, stats leave out the first 60 seconds.
 
 `screenshot.png`, `bench_stats.txt` and `bench_results.txt` are saved under
