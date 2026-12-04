@@ -5,6 +5,7 @@
 
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
@@ -25,7 +26,7 @@ const UNKNOWN: u64 = u64::MAX;
 static TOTAL: AtomicU64 = AtomicU64::new(UNKNOWN);
 
 /// Starts counting, at the first call: when the game presents its first
-/// frame. The earlier logs are read on a thread of its own.
+/// frame. Time with the menu open or the game paused or minimized counts too. The earlier logs are read on a thread of its own.
 pub fn start() {
     static STARTED: std::sync::Once = std::sync::Once::new();
     STARTED.call_once(|| {
@@ -59,7 +60,8 @@ pub fn seconds() -> Option<u64> {
     Some(TOTAL.load(Ordering::Relaxed)).filter(|&s| s != UNKNOWN)
 }
 
-/// Writes the count now: before the game is left.
+/// Writes the count now: before the game is left. Nothing before the count
+/// is known (the thread writes it as soon as it is).
 pub fn save() {
     if let (Some(file), Some(total)) = (file(), seconds()) {
         write(&file, total);
@@ -75,8 +77,18 @@ pub fn text(seconds: u64) -> String {
     }
 }
 
+/// The file, in the data folder the rest of the game uses
+/// (`VICTORY_DATA_DIR`, `victory.toml`, else the user's folder).
 fn file() -> Option<PathBuf> {
-    std::env::var_os("VICTORY_DATA_DIR").map(|dir| PathBuf::from(dir).join(FILE))
+    static AT: OnceLock<Option<PathBuf>> = OnceLock::new();
+    AT.get_or_init(|| match crate::Config::load() {
+        Ok(config) => Some(config.data_dir.join(FILE)),
+        Err(e) => {
+            eprintln!("VIctory: playtime is not counted: {e:#}");
+            None
+        }
+    })
+    .clone()
 }
 
 fn read(file: &Path) -> Option<u64> {
