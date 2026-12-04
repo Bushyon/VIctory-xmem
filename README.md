@@ -101,6 +101,8 @@ Precedence, from lowest to highest:
 
 `F1` opens the in-game menu. It is on by default; `VICTORY_MENU=0` disables it.
 In it, `F10` saves and restarts the game.
+Its bottom line shows the playtime, kept in `local/data/playtime` (seconds; the file says how to correct it); without
+that file it starts from the frames the logs in `local/run/` show.
 The menu edits `run.conf` directly, keeps comments and unknown lines, and saves
 at once. Changes apply at the next start, except `VICTORY_PANEL`, which applies
 immediately. Choosing a preset writes its name and clears explicit overrides

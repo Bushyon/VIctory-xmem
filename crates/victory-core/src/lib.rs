@@ -9,6 +9,7 @@ pub mod bench;
 pub mod config;
 pub mod logging;
 pub mod menu;
+pub mod playtime;
 pub mod policy;
 
 pub use config::Config;

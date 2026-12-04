@@ -304,6 +304,15 @@ fn apply(chord: Chord) {
     }
 }
 
+/// Has the open menu drawn again when the playtime it shows moves on.
+fn refresh_playtime() {
+    static SHOWN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+    let minute = victory_core::playtime::seconds().map_or(u64::MAX, |s| s / 60);
+    if SHOWN.swap(minute, Ordering::Relaxed) != minute {
+        MENU_CHANGED.store(true, Ordering::Relaxed);
+    }
+}
+
 /// The settings menu while it is open.
 static MENU: std::sync::Mutex<Option<menu::Menu>> = std::sync::Mutex::new(None);
 /// Set when what the menu shows changed.
@@ -326,6 +335,7 @@ fn leave(m: &menu::Menu, restart: bool) {
 /// `leave`, with what the restart flag is to say: nothing, or a benchmark
 /// over the settings (`rt:MINUTES`, `nort:MINUTES`).
 fn leave_with(m: &menu::Menu, restart: Option<&str>) {
+    victory_core::playtime::save();
     if let Some(file) = menu_file() {
         let flag = || {
             let Some(r) = restart else { return Ok(()) };
@@ -1719,6 +1729,19 @@ impl GdiSurface {
             "Changes are saved at once; they apply when the game restarts.",
             COL_AMBER,
         );
+        let played = victory_core::playtime::seconds()
+            .map_or_else(|| "--:--".into(), victory_core::playtime::text);
+        let played = format!("Playtime: {played}");
+        // Against the right edge: a character is six units wide.
+        let across = played.len() as i32 * 6;
+        self.text(
+            self.font_reg,
+            wide - 9 - across,
+            y + 82,
+            across,
+            &played,
+            COL_DIM,
+        );
     }
 
     fn copy_to_upload(&self, dst: *mut u8, pitch: usize) {
@@ -2079,6 +2102,8 @@ impl Panel {
     }
 
     pub(super) fn frame(&mut self, line: bool) {
+        victory_core::playtime::start();
+        refresh_playtime();
         self.keys.poll();
         self.menu_keys.poll();
         if menu_open() {
