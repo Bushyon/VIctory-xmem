@@ -134,7 +134,12 @@ if [ "$mode" = play ] && [[ ${VICTORY_BENCH:-} =~ ^(rt|nort|custom)$ ]]; then
       VICTORY_LOD_SCALE VICTORY_SMALL_CULL VICTORY_VEHICLE_LOD_BIAS VICTORY_QUAD_GUARD VICTORY_BVH_HARDWARE \
       VICTORY_PLACED_COPIED VICTORY_KEEP_GPU_WRITTEN VICTORY_WARM LSFGVK_PROFILE LSFG_PROCESS
     # And whatever a preset sets (the user's preset was applied above).
-    unset VICTORY_PRESET $(grep -ho '^VICTORY_[A-Z0-9_]*' "$root"/presets/*.conf | sort -u)
+    preset_names=$(cat "$root"/presets/*.conf 2>/dev/null | grep -o '^VICTORY_[A-Z0-9_]*' | sort -u || true)
+    if [ -z "$preset_names" ]; then
+      echo "No preset settings found in $root/presets: a PortWatch run would keep yours." >&2
+      exit 1
+    fi
+    unset VICTORY_PRESET $preset_names
     export CONSOLE=series-x VICTORY_FSR_4K=quality VICTORY_OUTPUT=3840x2160
     export VICTORY_BVH_BUILDER=$([ "$bench" = rt ] && echo 1 || echo 0)
     about="PortWatch's settings, ray tracing $([ "$bench" = rt ] && echo on || echo off)"

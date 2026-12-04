@@ -35,7 +35,7 @@ else
   elif [ -n "$off" ]; then fsr="none: FSR 4 was asked for but turned off ($off)"
   else fsr="FSR (FSR 4), on ${VICTORY_FSR_4K^}"; fi
   # The size the screenshot has is the output's, whatever set it.
-  [ -z "${s[width]:-}" ] || output=${s[width]}x${s[height]}
+  [ -z "${s[width]:-}" ] || [ -z "${s[height]:-}" ] || output=${s[width]}x${s[height]}
   output=${output:-the default size}
   render="you: the internal resolution; output $output"
   rays=$([ "${VICTORY_BVH_BUILDER:-1}" = 0 ] && echo Off || echo On)
@@ -48,9 +48,17 @@ else
   kind="benchmark run with custom settings (not PortWatch's comparison settings), RT ${rays,,},"
   summary="Preset: ${VICTORY_PRESET:-none}; FSR 4: ${VICTORY_FSR_4K:-not set}; output $output; intro movies skipped."
 fi
-# Every setting the run had, without paths.
-settings=$(env | grep -E '^(VICTORY_[A-Z0-9_]+|CONSOLE|KEEP_FREE)=' \
-  | grep -vE '^VICTORY_(MENU|BENCH)|[/\\]' | sort | sed 's/^/  /')
+# The run's settings, for a report posted in public: only the ones run.conf.default
+# or a preset names, and never a value with a path in it.
+allowed=$({ printf '%s\n' CONSOLE KEEP_FREE
+  cat "$root/run.conf.default" "$root"/presets/*.conf 2>/dev/null \
+    | sed -nE 's/^#?(VICTORY_[A-Z0-9_]+)=.*/\1/p'; } | grep -vE '^VICTORY_(MENU|BENCH)' | sort -u)
+all=$(env | grep -E '^(VICTORY_[A-Z0-9_]+|CONSOLE|KEEP_FREE)=' | grep -vE '^VICTORY_(MENU|BENCH)' | sort)
+settings=$(awk -F= 'NR==FNR { ok[$1]; next } $1 in ok && !/[\/\\]/' <(echo "$allowed") <(echo "$all"))
+left=$(($(grep -c . <<< "$all") - $(grep -c . <<< "$settings")))
+settings=$(sed 's/^/  /' <<< "$settings")
+[ "$left" = 0 ] || settings="$settings
+  ($left more not listed: paths, or not in run.conf.default or a preset)"
 if [ -f "$dir/screenshot.png" ]; then shot="$dir/screenshot.png (${s[width]:-?}x${s[height]:-?})"
 else shot="none saved: take one in the world at 4K with the panel showing"; fi
 gpu=$(lspci 2>/dev/null | sed -nE 's/.*(VGA compatible controller|3D controller): //p' | paste -sd ';')
